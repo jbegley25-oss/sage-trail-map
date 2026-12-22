@@ -69,7 +69,7 @@ function back(c) {
   const b = make('div', 'sb');
   b.append(make('h3', '', 'From the ranch notes'), make('p', '', c[5]));
   if (c[6]) b.append(make('h3', '', 'The science'), make('p', '', c[6]));
-  if (c[7]) { const a = make('button', 'back', 'Show on map'); a.onclick = () => { location.hash = c[7] }; b.append(a) }
+  if (c[7]) { const a = make('button', 'back', 'Show on map'); a.onclick = () => { window.__t.see(c[7]) }; b.append(a) }
   return b;
 }
 const btn = (t, f, cls = '') => { const b = make('button', cls, t); b.onclick = f; return b };

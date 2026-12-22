@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sage trail map</title>
-<meta name="claude:search" content="Interactive trail map of the Sage Outdoor Adventures property in Wolcott, Colorado, merged from the printed trail map and a hand-drawn one. Pan, zoom and flip it, filter by area, search trails, stops and play areas, tap one to see what it connects to, and get a route between two stops. A Study tab has 48 flashcards and a quiz on the ranch's history, geology, plants, animals and views. Trail finder, ranch map.">
+<meta name="claude:search" content="Interactive trail map of the Sage Outdoor Adventures property in Wolcott, Colorado, merged from the printed trail map and a hand-drawn one. Pan, zoom and flip it, filter by area, search trails, stops and play areas, tap one to see what it connects to, and get a route between two stops. A Safety talk tab holds the snowmobile guide field training notes. A Study tab has 48 flashcards and a quiz on the ranch's history, geology, plants, animals and views. Trail finder, ranch map.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=National+Park:wght@400;600;800&display=swap">
 <style>
 :root{color-scheme:light dark;--snow:light-dark(#fff,#10211d);--panel:light-dark(#143a32,#0a1714);--on:#f3f7f1;--dim:#b4cbc0;--ink:light-dark(#10231e,#eef5ef);--gold:light-dark(#f2bf3f,#a87c17);--line:#ffffff26;--hit:#ffd35a}
@@ -32,9 +32,9 @@ header a{color:var(--dim);font-size:14px}
 <select id="base" aria-label="Map style"><option value="">Trail map</option><option value="print">Printed map</option><option value="hand">Hand-drawn map</option></select>
 <div class="tools"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="zf" aria-label="Show whole map"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button><button id="flip" aria-label="Flip map so south is up"><svg id="nn" width="44" height="44" viewBox="0 0 44 44"><path d="M22 5l6 12H16Z" fill="#ffd35a"/><text x="22" y="35" text-anchor="middle" font-size="18" font-weight="800" fill="currentColor">N</text></svg></button></div></div>
 <style>
-#panel{display:flex;flex-direction:column;height:43vh;height:43dvh;padding:0 16px;position:relative}
+#panel{display:flex;flex-direction:column;height:50vh;height:50dvh;padding:0 16px;position:relative}
 #panel.min{height:62px!important}
-.tabs{display:flex;gap:8px;padding:9px 0;flex:none}.tabs button,.chips button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;background:none;font-weight:600}
+.tabs{display:flex;gap:6px;padding:9px 0;flex:none}.tabs button{flex:1 1 auto;font-size:15px;font-weight:800!important;padding:0 8px!important;white-space:nowrap}.tabs #fold{flex:0 0 44px;padding:0!important;display:grid;place-items:center}#panel.min #fold svg{transform:rotate(180deg)}@media(min-width:760px){.tabs #fold{display:none}}.tabs button,.chips button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;background:none;font-weight:600}
 .tabs button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--on);color:#143a32}
 #fold{margin-left:auto}
 .view{overflow-y:auto;flex:1;padding-bottom:16px}.view[hidden]{display:none}
@@ -48,7 +48,8 @@ header a{color:var(--dim);font-size:14px}
 .back{min-height:44px;border:0;background:none;padding:0;font-weight:600;text-decoration:underline;text-underline-offset:3px;margin-right:18px}
 label{display:block;font-size:14px;color:var(--dim);margin:2px 0}.pair{display:grid;grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr);gap:8px;align-items:end}
 #swap{height:46px;border-radius:12px;border:1px solid var(--line);background:none;font-size:20px}
-#panel.study:not(.min){height:68vh;height:68dvh}
+#panel.study:not(.min){height:76vh;height:76dvh}
+#sub{flex:none;margin-bottom:10px}.mode[hidden]{display:none!important}#gd h2{font-size:25px;line-height:1.12;margin:6px 0 8px}#gd h3{font-size:18px;margin:20px 0 6px;color:var(--hit)}#gd p{margin:0 0 10px}#gd ul,#gd ol{margin:0 0 12px;padding-left:22px}#gd li{margin-bottom:8px}#gd li ul{margin:6px 0 0}#gd li li{margin-bottom:3px}
 .mode{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden}.mode button{min-height:44px;border:0;background:none;font-weight:600}.mode button[aria-pressed=true]{background:#ffffff24}
 #sprog{margin:0 0 10px;font-size:14px;color:var(--dim)}#scard small{font-size:14px;color:var(--hit);font-weight:600}#scard h2{font-size:23px;line-height:1.2;margin:2px 0 14px}#scard .ans{font-size:20px;line-height:1.3;font-weight:800;color:var(--hit);margin:0 0 12px}
 .sb h3{font-size:15px;margin:12px 0 2px}.sb p{margin:0;color:var(--on)}
@@ -56,9 +57,11 @@ label{display:block;font-size:14px;color:var(--dim);margin:2px 0}.pair{display:g
 .ch{display:block;width:100%;min-height:48px;margin-bottom:8px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:none;text-align:left}.ch b{display:block;font-size:14px}.ch.ok{background:var(--hit);border-color:var(--hit);color:#10231e}.ch.no{border:2px dashed var(--on)}
 #steps{list-style:none;margin:10px 0 0;padding:0}#warn{font-size:14px;color:var(--dim);margin:12px 0 0}
 </style>
-<div id="panel"><div class="tabs"><button id="te" aria-pressed="true">Explore</button><button id="tr" aria-pressed="false">Route</button><button id="ts" aria-pressed="false">Study</button><button id="fold" aria-label="Collapse panel" aria-expanded="true">Hide</button></div>
+<div id="panel"><div class="tabs"><button id="tm" aria-pressed="true">MAP</button><button id="tg" aria-pressed="false">SAFETY TALK</button><button id="ts" aria-pressed="false">STUDY</button><button id="fold" aria-label="Collapse panel" aria-expanded="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 7l6 6 6-6"/></svg></button></div>
+<div class="mode" id="sub"><button id="te" aria-pressed="true">Explore</button><button id="tr" aria-pressed="false">Route</button></div>
 <div class="view" id="ve"><div id="find"><input id="q" type="search" placeholder="Search trails and stops" aria-label="Search trails and stops" autocomplete="off"><div class="chips" id="chips"></div><div id="list"></div></div><div id="card" hidden></div></div>
 <div class="view" id="vr" hidden><div class="pair"><div><label for="from">From</label><select id="from"></select></div><button id="swap" aria-label="Swap start and finish">⇄</button><div><label for="to">To</label><select id="to"></select></div></div><ol id="steps"></ol><p id="warn">Shortest line on the two maps combined, following one-way arrows. It doesn't know about closures, grade or snow.</p></div>
+<div class="view" id="vg" hidden><div class="chips" id="gch"></div><div id="gd"></div></div>
 <div class="view" id="vs" hidden><div class="mode"><button id="smf" aria-pressed="true">Flashcards</button><button id="smq" aria-pressed="false">Quiz</button></div><div class="chips" id="sch"></div><p id="sprog"></p><div id="scard" aria-live="polite"></div></div></div>
 </div>
 <script>{
@@ -156,19 +159,19 @@ function show(){const o=byId[sel];$('find').hidden=!!o;$('card').hidden=!o;if(!o
  else{p='Play area';h=sec('Nearby trails',TRAILS.filter(t=>t.p.flat().some(q=>o.p.some(r=>hyp(q,r)<14))))}
  $('card').innerHTML=`<button class="back" data-back>All places</button>${o.at?.length?`<button class="back" data-to>Route here</button>`:''}<h2>${esc(o.n)}</h2><p>${esc([p,o.t=='trail'&&o.note,o.src&&SRC[o.src],o.aka&&`Also labelled ${o.aka}.`,o.z.length&&`Area: ${o.z.map(z=>ZN[z].n).join(', ')}.`].filter(Boolean).map(x=>/[.]$/.test(x)?x:x+'.').join(' '))}</p>${h}`;$('ve').scrollTop=0}
 function pick(id,move=true){if(tab=='r'){if(!id)return;const o=byId[id];if(o.t=='stop'&&o.at.length){$('to').value=id;return calc()}setTab('e')}
- if(tab=='s'){if(!id)return;setTab('e')}
+ if(tab=='s'||tab=='g'){if(!id)return;setTab('e')}
  sel=id&&byId[id]?.ow!==2?id:null;try{history.replaceState(null,'',sel?'#'+sel:location.pathname+location.search)}catch{}show();lit();move?focus():go()}
 $('ve').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.id)pick(b.dataset.id);else if('back'in b.dataset)pick(null);else if('to'in b.dataset){$('to').value=sel;if($('from').value==sel)$('from').value=sel=='s-base'?'s-main-view':'s-base';setTab('r')}};
 $('from').innerHTML=$('to').innerHTML=STOPS.filter(s=>s.at.length).sort((a,b)=>a.n.localeCompare(b.n)).map(s=>`<option value="${s.id}">${esc(s.n)}</option>`).join('');$('from').value='s-base';$('to').value='s-main-view';
 function calc(){const A=byId[$('from').value],B=byId[$('to').value];rt=A==B?null:route(A,B);sel=null;
  $('steps').innerHTML=A==B?'<li>Pick two different stops.</li>':!rt?'<li>No connected route is drawn between these stops.</li>':rt.ids.map(i=>{const t=byId[i];return`<li class="row"><span class="sw ${t.ow==2?'area':''}" ${t.ow==2?'':`style="background:${PAL[t.c]}"`}></span><span>${t.ow==2?'Across ':''}${esc(t.n)}</span>${t.o.includes(1)?`<small>${kind(t)}</small>`:''}</li>`}).join('');lit();focus()}
 $('from').onchange=$('to').onchange=calc;$('swap').onclick=()=>{const a=$('from').value;$('from').value=$('to').value;$('to').value=a;calc()};
-function setTab(t){tab=t;$('te').ariaPressed=t=='e';$('tr').ariaPressed=t=='r';$('ts').ariaPressed=t=='s';$('ve').hidden=t!='e';$('vr').hidden=t!='r';$('vs').hidden=t!='s';$('panel').classList.toggle('study',t=='s');min(false);if(t=='s')sel=null;if(t=='r')calc();else{rt=null;show();lit();go()}}
-function min(m){$('panel').classList.toggle('min',m);$('fold').textContent=m?'Show':'Hide';$('fold').ariaExpanded=!m}
-$('fold').onclick=()=>min(!$('panel').classList.contains('min'));$('te').onclick=()=>setTab('e');$('tr').onclick=()=>setTab('r');$('ts').onclick=()=>setTab('s');
-addEventListener('hashchange',()=>{const i=location.hash.slice(1);if(i=='study')setTab('s');else if(byId[i])pick(i)});
+let mt='e';function setTab(t){tab=t;const m=t=='e'||t=='r';if(m)mt=t;$('tm').ariaPressed=m;$('tg').ariaPressed=t=='g';$('sub').hidden=!m;$('vg').hidden=t!='g';$('te').ariaPressed=t=='e';$('tr').ariaPressed=t=='r';$('ts').ariaPressed=t=='s';$('ve').hidden=t!='e';$('vr').hidden=t!='r';$('vs').hidden=t!='s';$('panel').classList.toggle('study',!m);min(false);if(!m)sel=null;if(t=='r')calc();else{rt=null;show();lit();go()}}
+function min(m){$('panel').classList.toggle('min',m);$('fold').ariaLabel=m?'Show panel':'Collapse panel';$('fold').ariaExpanded=!m}
+$('fold').onclick=()=>min(!$('panel').classList.contains('min'));$('te').onclick=()=>setTab('e');$('tr').onclick=()=>setTab('r');$('ts').onclick=()=>setTab('s');$('tg').onclick=()=>setTab('g');$('tm').onclick=()=>setTab(mt);
+addEventListener('hashchange',()=>{const i=location.hash.slice(1);if(i=='study')setTab('s');else if(i=='safety-talk')setTab('g');else if(i=='map')setTab('e');else if(byId[i])pick(i)});
 let first=1;const ro=new ResizeObserver(()=>{const w=svg.clientWidth,h=svg.clientHeight;if(!w||!h)return;if(!first){V.x+=(w-W0)/2;V.y+=(h-H0)/2}W0=w;H0=h;if(first){first=0;boot()}else go()});
-function boot(){const start=d=>{d||={};if(d.q)$('q').value=d.q;if(d.b){$('base').value=d.b;$('base').onchange()}if(d.f){$('from').value=d.f;$('to').value=d.o}list();const i=d.sel||location.hash.slice(1);if(d.tab=='r')setTab('r');else if(d.tab=='s'||i=='study'){setTab('s');fit(HOME,14)}else if(byId[i])pick(i);else fit(HOME,14)};
+function boot(){const start=d=>{d||={};if(d.q)$('q').value=d.q;if(d.b){$('base').value=d.b;$('base').onchange()}if(d.f){$('from').value=d.f;$('to').value=d.o}list();const i=d.sel||location.hash.slice(1);if(d.tab=='r')setTab('r');else if(d.tab=='s'||d.tab=='g'||i=='study'||i=='safety-talk'){setTab(d.tab=='g'||d.tab!='s'&&i=='safety-talk'?'g':'s');fit(HOME,14)}else if(byId[i])pick(i);else fit(HOME,14)};
  const h=window.claude?.hot;h?.snapshot?.(()=>({q:$('q').value,f:$('from').value,o:$('to').value,tab,sel,b:$('base').value}));h?.ready?h.ready(start):start(h?.data)}
-ro.observe(svg);window.__t={route,STOPS,byId};
-}</script><script src="study.js"></script></body></html>
+ro.observe(svg);window.__t={route,STOPS,byId,see:id=>{pick(id);setTimeout(focus,80)}};
+}</script><script src="guide.js"></script><script src="study.js"></script></body></html>
