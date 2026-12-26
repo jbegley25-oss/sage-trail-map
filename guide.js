@@ -5,11 +5,7 @@ const GUIDE = [
 ['Arrival','Guest Arrival & Preparation','The guest experience starts before guests ever get on a snowmobile. Being organized, prepared, and attentive helps create a smooth and professional experience from the beginning.',[
  ['','',['**Be prepared before guests arrive.** Have as much ready as possible, including the safety talk, guest bags on the sleds, Coco, and anything else needed for the trip.','**Evaluate guest gear during check-in.** Pay attention to what guests are wearing and encourage them to rent or purchase additional gear when conditions warrant it.','**Check lost and found.** Check for extra goggles, beanies, gloves, and other gear. This will be helpful for future trips.','**Help guests get geared up.** Offer assistance whenever someone appears to be struggling or unsure.','**Keep things moving.** Get guests organized and out on the trip as efficiently and professionally as possible without making anyone feel rushed.','**Communicate the next steps.** Let guests know what happens next so they understand where they\'re going and what to expect.']],
  ['Photographer Handoff','',['Make a clear handoff to the photographer.','Let the photographer know how many groups you have.','Tell guests where they can find you once their photos are finished.','Make sure guests understand where to go and what happens next.']]],[]],
-['Safety talk','Safety Talk','The safety talk is one of the most important parts of the trip. It sets the tone, establishes expectations, and gives guests the confidence to enjoy their experience.',[
- ['Presentation & Delivery','',['Make sure everyone can see you and is paying attention before beginning.','Find a natural delivery style that works for you. The talk should feel comfortable and flow naturally rather than sounding memorized.','Set the scene and get guests excited about the experience ahead.','Speak clearly, confidently, and at a pace everyone can follow.','Whenever possible, demonstrate rather than simply explain.']],
- ['Demonstrations & Hand Signals','',['Make hand signals obvious and exaggerated. Keep them away from your body rather than making small movements close to your chest.','Demonstrate each signal so guests can see exactly what it should look like.',['When explaining spacing, use visual references to help guests understand:',['Slower speeds = smaller gaps.','Faster speeds = larger gaps.']],'Make sure guests understand why spacing matters, not just what distance to maintain.']],
- ['Sled Documentation','',['Record each sled while guests are on or standing next to their machines.','Capture the sled number and the area underneath the front of the sled.','Get all required footage, but slow down and take extra care when filming underneath the front.']],
- ['Practice Makes Perfect','',['Practice the safety talk regularly.','Record yourself delivering it and watch the footage afterward.','Look for things you missed, unclear explanations, poor demonstrations, or areas where you could improve.','It might feel awkward recording yourself, but it works.']]],[]],
+['Safety talk','Sage Orientation Checklist','Guided tour',[],[]], // drawn from CHECK below
 ['Practice meadow','Practice Meadow','The practice meadow is where guests begin developing confidence and becoming comfortable operating their machines. Pay close attention to how everyone is doing.',[
  ['Getting Started','',['As you leave the starting area, watch how comfortable each driver and passenger appears with their machines.','Drive all the way to the end of the practice meadow before beginning your turns.','Start with wide, gradual turns and progressively make them smaller as guests gain confidence.','Use all of your hand signals so guests become familiar with recognizing and responding to them.']],
  ['Coaching & Observation','',['Watch for red flags, nervous guests, and opportunities to teach or correct technique.','Be especially observant of body positioning, throttle control, turning technique, and general comfort.','Be dramatic with your own weight shifts. Guests need a clear visual example of what you want them to do.','Reinforce shifting their weight into the turn.']],
@@ -29,14 +25,35 @@ const GUIDE = [
  ['Constant Guest Awareness','Pay attention to guest body language from the moment they arrive until the moment you say goodbye. Observe guests during:',['Check-in.','Getting dressed and preparing their equipment.','The safety talk.','The practice meadow.','Riding the trails.','Play meadow activities.','Returning to base.']]],['Look for nervousness, confusion, discomfort, and people being cocky and not following the rules you set.','Sometimes guests won\'t tell you they\'re struggling. A good guide notices before they have to ask.']],
 ['Be a great host','The Most Important Part: Be a Great Host','Be kind, observant, approachable, and confident.',[],['For many guests, this is their first time on a snowmobile. They may be nervous, unfamiliar with the equipment, or unsure of what to expect.','It\'s our job to make them feel comfortable, confident, and safe so they can relax and enjoy the experience.','Think beyond simply leading a snowmobile tour. You\'re hosting an experience that many guests have been looking forward to for a long time.','Be attentive. Communicate clearly. Anticipate people\'s needs. Take pride in the little details.','**Above all else, be a good host.**']]
 ];
+// The paper "Sage Orientation Checklist, GUIDED TOUR", in its own words
+const CHECK = [
+['Trail Rules',['Single file','No passing','No slingshotting','No tailgating','Stay to the right (Especially on blind curves and hills)','Stay on the trail at all times']],
+['Hand Signals',['OK','STOP','Slow down','Turn off machine']],
+['Proper Riding Technique',['Weight forward','Slow down before corners','Turn handlebars in the direction you want to go','Lean into corners (If you\'re turning the handlebars right, lean right)','On slanting terrain, lean up hill (Off-camber)']],
+['Snowmobile Controls',['Start button','Kill switch','Brake','Accelerator','Hand warmers','D.E.S.S']],
+['Damage Policy',['Guests that are driving and/or renting the machine are 100% **responsible for any damages** that they do to the snowmobile during the ride.']]
+];
+const FIELDS = [['guide','Guide','text'],['date','Date','date'],['trip','Trip time','time'],['ret','Return time','time']], CK = 'sage-check-1';
+let form = { f: {}, t: {} }; try { const d = JSON.parse(localStorage.getItem(CK)); if (d) form = { f: d.f || {}, t: d.t || {} } } catch {}
+const keep = () => { try { localStorage.setItem(CK, JSON.stringify(form)) } catch {} };
 const el = i => document.getElementById(i), rich = s => s.replace(/&/g, '&amp;').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const li = t => Array.isArray(t) ? `<li>${rich(t[0])}<ul>${t[1].map(li).join('')}</ul></li>` : `<li>${rich(t)}</li>`;
 let at = 1; // opens on the safety talk itself
+function checklist() { // same layout as the paper: trip details, then five numbered parts to tick off
+  const box = document.createElement('div');
+  box.innerHTML = `<div class="fill">${FIELDS.map(([k, n, t]) => `<label>${n}<input id="ck-${k}" type="${t}" autocomplete="off"></label>`).join('')}</div>` + CHECK.map(([h, a], i) => `<h3>${i + 1}. ${h}<small id="cn-${i}"></small></h3>` + a.map((t, j) => `<label class="tick"><input type="checkbox" id="ck-${i}-${j}"><span>${rich(t)}</span></label>`).join('')).join('') + `<div class="sr"><button id="ckclear">Clear for next trip</button></div>`;
+  el('gd').children[1].after(box);
+  const count = () => CHECK.forEach(([, a], i) => el('cn-' + i).textContent = `${a.filter((_, j) => form.t[i + '-' + j]).length} of ${a.length}`);
+  FIELDS.forEach(([k]) => { const e = el('ck-' + k); e.value = form.f[k] || ''; e.oninput = () => { form.f[k] = e.value; keep() } });
+  CHECK.forEach(([, a], i) => a.forEach((_, j) => { const k = i + '-' + j, e = el('ck-' + k); e.checked = !!form.t[k]; e.onchange = () => { form.t[k] = e.checked; keep(); count() } }));
+  el('ckclear').onclick = () => { form = { f: { guide: form.f.guide || '' }, t: {} }; keep(); show(1, true) }; count();
+}
 function show(i, scroll) {
   at = i; const [, title, intro, blocks, end, map] = GUIDE[i], n = GUIDE[i + 1];
   [...el('gch').children].forEach((b, j) => b.ariaPressed = j == i);
   if (scroll) { el('gch').children[i].scrollIntoView({ inline: 'center', block: 'nearest' }); el('vg').scrollTop = 0 }
   el('gd').innerHTML = `<h2>${rich(title)}</h2><p>${rich(intro)}</p>` + blocks.map(([h, lead, items, num, after]) => `${h ? `<h3>${rich(h)}</h3>` : ''}${lead ? `<p>${rich(lead)}</p>` : ''}<${num ? 'ol' : 'ul'}>${items.map(li).join('')}</${num ? 'ol' : 'ul'}>${after ? `<p>${rich(after)}</p>` : ''}`).join('') + end.map(t => `<p>${rich(t)}</p>`).join('') + (map ? `<button class="back" id="gmap">${map[1]}</button>` : '') + (n ? `<div class="sr"><button class="go" id="gnext">Next: ${n[0]}</button></div>` : '');
+  if (i == 1) checklist();
   if (map) el('gmap').onclick = () => window.__t.see(map[0]);
   if (n) el('gnext').onclick = () => show(i + 1, true);
 }

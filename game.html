@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Light up the ranch</title>
+<meta name="claude:search" content="A map-learning game for the Sage ranch. Name every trail, junction, point and feature on a night aerial photo until the whole ranch is lit: three multiple-choice rounds, then fill in the blank. Misses turn red and come back. Find the route gives a list of trails to tap in order, from base through the viewpoints and home. Snowmobile trail names trainer, geography quiz.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=National+Park:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#111518;--panel:#1b2125;--line:#38424a;--ink:#f4f5f2;--dim:#b3bdc2;--hit:#ffd35a;--bad:#ff7a66}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "National Park",Overpass,"Trebuchet MS",sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+#app{position:fixed;inset:0;overflow:clip;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+@media(min-width:800px){#app{grid-template:auto minmax(0,1fr)/380px minmax(0,1fr)}#map{grid-area:1/2/3/3}#panel{grid-area:2/1!important;max-height:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><div id="app">
+<style>
+#hud{display:flex;align-items:center;gap:14px;padding:8px 16px;min-height:52px;background:var(--panel)}
+#hud h1{font-size:20px;line-height:1.05;margin:0;font-weight:800;flex:1}#hud b{font-size:19px}#hud span{color:var(--dim);font-size:15px;white-space:nowrap}
+#hud button{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:none;font-weight:600;font-size:15px}
+</style>
+<div id="hud"><h1 id="ttl">Light up the ranch</h1><span id="stat"></span><button id="back" aria-label="Back to ranch map">Map</button><button id="quit" hidden>Quit</button><button id="snd" aria-pressed="true">Sound on</button></div>
+<style>
+#map{position:relative;overflow:hidden;background:#0d1012}
+#air{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none;user-select:none;-webkit-user-select:none;filter:brightness(.78)}
+#svg{position:relative;display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+#svg text{font-weight:700;paint-order:stroke;stroke:#0d1012;stroke-width:4px;stroke-linejoin:round;fill:#fff}
+.ln{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.t{transition:opacity .3s}.t .c{stroke:#97a2a9;stroke-width:2}.t.lit .c{stroke:var(--z);stroke-width:3.6}.t .g{stroke:var(--z);stroke-width:12;stroke-opacity:0}.t.lit .g{stroke-opacity:.22}
+.t.pp .c{stroke-dasharray:5 6}.t.off{opacity:.2}.t.hot .c{stroke:#fff;stroke-width:7;stroke-dasharray:none}.t.hot .g{stroke:var(--hit);stroke-opacity:.35;stroke-width:18}
+.t.red .c{stroke:#ff3b30;stroke-width:4.500}.t.red .g{stroke:#ff3b30;stroke-opacity:.3}.t.miss .c{stroke:#ff3b30;stroke-width:6}.ar .a{fill:#97a2a9;fill-opacity:.1;stroke:#97a2a9;stroke-opacity:.6;stroke-width:1.500;stroke-dasharray:3 4;stroke-linejoin:round;vector-effect:non-scaling-stroke}.ar.lit .a{fill:var(--z);fill-opacity:.26;stroke:var(--z);stroke-opacity:1}.ar.red .a{fill:#ff3b30;fill-opacity:.35;stroke:#ff3b30;stroke-opacity:1}.ar.hot .a{fill:#fff;fill-opacity:.6;stroke:#fff;stroke-width:3;stroke-dasharray:none}.t.ridden .c{stroke:#fff;stroke-width:5}
+.t.hot{animation:pulse 1.1s ease-in-out infinite alternate}@keyframes pulse{from{opacity:.65}to{opacity:1}}
+#banner{position:absolute;left:12px;right:64px;top:12px;margin:0;padding:10px 16px;border-radius:14px;background:var(--hit);color:#15181b;font-size:21px;line-height:1.15;font-weight:800;pointer-events:none}
+#banner small{display:block;font-size:15px;font-weight:600}#banner[hidden]{display:none}
+#fit{position:absolute;right:12px;top:12px;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:var(--panel);display:grid;place-items:center}
+</style>
+<div id="map"><img id="air" src="night-s.webp" alt="" width="1300" height="800" draggable="false"><svg id="svg" role="img" aria-label="Ranch map at night"><g id="world"></g><g id="over"></g></svg>
+<p id="banner" hidden aria-live="polite"></p><button id="fit" aria-label="Show whole map"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button></div>
+<style>
+#panel{background:var(--panel);padding:14px 16px 18px;overflow-y:auto;max-height:52vh;max-height:52dvh}
+#panel h2{font-size:25px;line-height:1.1;margin:0 0 4px}#panel p{margin:0 0 12px;color:var(--dim)}#panel p.say{color:var(--ink)}
+.btn{display:block;width:100%;min-height:52px;padding:8px 16px;border:1px solid var(--line);border-radius:14px;background:none;font-weight:600}
+.go{background:var(--hit);border-color:var(--hit);color:#15181b;font-weight:800;font-size:19px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.two .btn{font-size:16px;line-height:1.15}
+.area{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;min-height:54px;padding:8px 2px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-weight:600}
+.area[aria-pressed=true]{background:#ffffff12;box-shadow:0 0 0 6px #ffffff12;border-radius:4px}.area small{color:var(--dim);font-size:15px}.bar{grid-column:1/3;height:7px;border-radius:4px;background:#ffffff1f;overflow:hidden}.bar i{display:block;height:100%;border-radius:4px}
+#panel details{margin-top:12px;color:var(--dim)}#panel summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.ok{background:#5fd39a;border-color:#5fd39a;color:#0d1012}.no{border:2px dashed var(--bad)}
+.stars{font-size:0;margin:0 0 8px}.stars svg{width:44px;height:44px;margin-right:6px}
+#panel ul{margin:0 0 12px;padding:0;list-style:none}#panel li{padding:7px 0;border-bottom:1px solid var(--line)}
+#panel form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}#ans{width:100%;height:52px;padding:0 14px;border:2px solid var(--line);border-radius:14px;background:#0d1012;color:var(--ink);font:inherit;font-size:19px}#panel form .btn{width:auto;min-width:92px}
+.blank{font-size:20px;letter-spacing:3px;font-weight:700;margin:0 0 8px!important;color:var(--ink)!important;overflow-wrap:anywhere}#say{min-height:26px;margin:8px 0 0!important}
+#panel ol{margin:0;padding:0;list-style:none;display:grid;gap:2px}#panel ol li{display:flex;gap:10px;align-items:center;padding:7px 10px;border:0;border-radius:10px;color:var(--dim)}#panel ol li.now{background:var(--hit);color:#15181b;font-weight:800;font-size:19px}#panel ol li.done{color:var(--ink)}#panel ol li i{flex:none;width:18px;height:6px;border-radius:3px;background:#ffffff2e}#panel ol li.vp{color:#fff;font-size:15px;padding:3px 10px 3px 38px}
+@media(max-width:479px){#hud{gap:8px;padding:8px 12px}#hud h1{font-size:18px}#hud button{padding:0 10px;font-size:14px}}
+@media(max-width:799px){#app.typing{grid-template-rows:auto auto minmax(0,1fr)}#app.typing #panel{grid-row:2;padding:10px 16px 12px}#app.typing #map{grid-row:3}#app.route #panel{max-height:34vh;max-height:34dvh}}
+</style>
+<div id="panel"></div></div>
+<script src="game-data.js"></script>
+<script>{
+const $ = i => document.getElementById(i), esc = s => s.replace(/[&<>"']/g, m => '&#' + m.charCodeAt() + ';');
+const Z = DATA.zones, TR = DATA.trails.map(t => ({ ...t, t: 1 })), ST = DATA.stops.map(s => ({ ...s, t: 0 })), AR = DATA.areas.map(a => ({ ...a, t: 2, q: 1, aka: '' })), by = {};
+[...TR, ...ST, ...AR].forEach(o => by[o.id] = o);
+const ITEMS = [...TR, ...ST, ...AR].filter(o => o.q), N = ITEMS.length, hyp = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const mix = a => { a = [...a]; for (let i = a.length; i-- > 1;) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]] } return a };
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* ---------- saved progress ---------- */
+const KEY = 'sage-game-2'; let sound = true, loop = 0, won = {}, R = null; // R is the round in play
+const fresh = n => ({ n, left: mix(ITEMS).map(o => o.id), red: [], lit: [], first: 0, again: 0 });
+const pack = () => ({ sound, loop, won, R });
+const load = d => { if (d) { sound = d.sound !== false; loop = d.loop % DATA.loops.length || 0; won = d.won || {}; R = d.R || null } if (R) { const k = new Set([...R.left, ...R.red, ...R.lit]); for (const f of ['left', 'red', 'lit']) R[f] = R[f].filter(i => by[i]?.q); ITEMS.forEach(o => k.has(o.id) || R.left.push(o.id)) } else R = fresh(1) };
+try { load(JSON.parse(localStorage.getItem(KEY))) } catch { R = fresh(1) } R ||= fresh(1);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(pack())) } catch { } };
+let glow = null; // the route game lights its own trails
+const stateOf = i => glow ? glow[i] || 0 : R.red.includes(i) ? -1 : R.lit.includes(i) ? 1 : 0, lit = o => stateOf(o.id) == 1;
+/* ---------- map ---------- */
+const adj = {}; DATA.links.forEach(([a, b]) => { if (a[0] != b[0]) { (adj[a[0]] ??= new Set).add(b[0]); (adj[b[0]] ??= new Set).add(a[0]) } });
+const poly = l => 'M' + l.map(p => p.join(' ')).join('L'), BD = DATA.bnd.map(b => poly(b) + 'Z').join('');
+$('world').innerHTML = `<path d="M0 0H1300V800H0Z${BD}" fill="#0d1012" fill-opacity=".4" fill-rule="evenodd"/><path class="ln" d="${BD}" stroke="#e8e2d6" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="10 5"/>` + AR.map(a => `<g class="t ar" id="t-${a.id}" style="--z:${Z[a.c].c}"><path class="a" d="${poly(a.p)}Z"/></g>`).join('') +
+  TR.map(t => `<g class="t${t.src == 'paper' || t.x ? ' pp' : ''}" id="t-${t.id}" style="--z:${Z[t.c].c}">${t.p.map(l => `<path class="ln g" d="${poly(l)}"/><path class="ln c" d="${poly(l)}"/>`).join('')}</g>`).join('');
+const svg = $('svg'), over = $('over'); let W = 1, H = 1, V = { k: .5, x: 0, y: 0 }, raf = 0, sled = null, big = 0;
+let view = { names: false, stops: 'lit', hot: null, miss: null, ridden: new Set, pins: [], focus: -1, reveal: null };
+const S = p => [p[0] * V.k + V.x, p[1] * V.k + V.y], go = () => raf ||= requestAnimationFrame(draw);
+const SH = { Viewpoint: '<path d="M-9 7L0-9L9 7Z"/>', Cabin: '<path d="M-8 8V-1L0-9L8-1V8Z"/>', Landmark: '<path d="M-10 7L-4-7L1 2L5-4L10 7Z"/>', Junction: '<path d="M0-9L9 0L0 9L-9 0Z"/>', Base: '<circle r="10"/>' };
+function draw() {
+  raf = 0; $('world').setAttribute('transform', `translate(${V.x} ${V.y}) scale(${V.k})`); $('air').style.transform = `translate(${V.x}px,${V.y}px) scale(${V.k})`;
+  if (!big && V.k * (devicePixelRatio || 1) > 1.8) { big = 1; const n = new Image; n.onload = () => $('air').src = n.src; n.src = 'night.webp' }
+  let h = '', lab = ''; const B = [[0, 0, W, $('banner').hidden ? 0 : $('banner').offsetHeight + 14]], fs = W < 500 ? 13 : 15;
+  const put = (o, name, col, spots, force) => { const w = name.length * fs * .57 + 8, e = fs * .75; for (const [x, y, an] of spots) { const X = an == 's' ? x + w / 2 : an == 'e' ? x - w / 2 : x, b = [X - w / 2, y - e, X + w / 2, y + e]; if (b[0] < 2 || b[2] > W - 2 || b[1] < 2 || b[3] > H - 2 || B.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1])) continue; B.push(b); lab += `<text x="${X}" y="${y + fs * .35}" text-anchor="middle" font-size="${force ? fs + 2 : fs}" style="fill:${col}">${esc(name)}</text>`; return } };
+  const say = new Set([view.reveal, view.missName].filter(Boolean)), rd = s => stateOf(s.id) == -1, pins = new Set(view.pins);
+  const shown = ST.filter(s => view.hot == s.id || say.has(s.id) || pins.has(s.id) || s.q && (view.stops == 'all' || stateOf(s.id)));
+  shown.forEach(s => { const [x, y] = S([s.x, s.y]), hot = view.hot == s.id, z = hot || pins.has(s.id) ? 1.35 : .85; B.push([x - 9, y - 9, x + 9, y + 9]); if (hot) h += `<circle cx="${x}" cy="${y}" r="24" fill="#ffd35a" fill-opacity=".3" stroke="#ffd35a" stroke-width="3"/>`; h += `<g transform="translate(${x} ${y}) scale(${z})" fill="${hot || pins.has(s.id) || s.k == 'Base' ? '#ffd35a' : view.miss == s.id || rd(s) ? '#ff3b30' : lit(s) ? '#fff' : '#97a2a9'}" stroke="#0d1012" stroke-width="3" stroke-linejoin="round">${SH[s.k] || '<circle r="7.5"/>'}</g>` });
+  const names = [...ST, ...TR, ...AR].filter(o => o.q !== 0 && (say.has(o.id) || pins.has(o.id) || view.names && stateOf(o.id) || view.ridden.has(o.id))).sort((a, b) => (say.has(b.id) || pins.has(b.id)) - (say.has(a.id) || pins.has(a.id)) || a.t - b.t || (b.mi || 0) - (a.mi || 0));
+  names.forEach(o => { const f = say.has(o.id) || pins.has(o.id), col = view.missName == o.id || stateOf(o.id) == -1 ? '#ff9186' : f || !o.t ? '#fff' : Z[o.c].c; if (!o.t) { const [x, y] = S([o.x, o.y]); put(o, o.n, col, [[x + 15, y, 's'], [x - 15, y, 'e'], [x, y - 22], [x, y + 22]], f) } else if (o.t == 2) { const [x, y] = S(o.at); put(o, o.n, col, [[x, y], [x, y - 20], [x, y + 20], [x + 26, y, 's'], [x - 26, y, 'e']], f) } else { const l = o.p.reduce((a, b) => b.length > a.length ? b : a); put(o, o.n, col, [.5, .35, .65, .2, .8].flatMap(q => { const [x, y] = S(l[Math.round(q * (l.length - 1))]); return [[x, y - 17], [x, y + 17], [x + 12, y, 's'], [x - 12, y, 'e']] }), f) } });
+  if (view.names && !glow && !R.lit.length && !R.red.length) Z.forEach(z => { const [x, y] = S(z.at); lab += `<text x="${x}" y="${y}" text-anchor="middle" font-size="${fs + 4}" style="fill:${z.c}">${esc(z.n)}</text>` });
+  if (sled) { const [x, y] = S(sled.p), f = sled.a > 90 || sled.a < -90; h += `<g transform="translate(${x} ${y}) scale(${f ? -1 : 1} 1) rotate(${Math.max(-38, Math.min(38, f ? (sled.a > 0 ? 180 - sled.a : -180 - sled.a) : sled.a))})"><path d="M12-6L74-26V16Z" fill="#ffe9a8" fill-opacity=".38"/><g stroke="#0d1012" stroke-width="1.5" stroke-linejoin="round"><path d="M-19 5H8L4 0H-19Z" fill="#59646b"/><path d="M-18 0L-15-6H-1L5-12L17-3V1H-18Z" fill="#ff5a3c"/><path d="M-10-6L-7-16L-1-15L2-9L-1-6Z" fill="#2d6fb8"/><circle cx="-3" cy="-19" r="4.6" fill="#fff"/></g><path d="M6 6H20L23 3" fill="none" stroke="#f4f5f2" stroke-width="2.4" stroke-linecap="round"/><circle cx="14" cy="-3" r="2.2" fill="#fff6cf"/></g>` }
+  over.innerHTML = h + lab
+}
+function paint() {
+  [...AR, ...TR].forEach(t => { const c = $('t-' + t.id).classList, s = stateOf(t.id); c.toggle('lit', s == 1); c.toggle('red', s == -1 && view.hot != t.id); c.toggle('hot', view.hot == t.id); c.toggle('miss', view.miss == t.id && view.hot != t.id) });
+  if (by[view.hot]?.t == 1) $('world').append($('t-' + view.hot)); go()
+}
+const set = o => { view = { names: false, stops: 'lit', hot: null, miss: null, missName: null, ridden: new Set, pins: [], focus: -1, reveal: null, ...o }; paint() };
+const HOME = [120, 45, innerWidth < 800 ? 985 : 1190, 745];
+function fit(b, pad = 26, max = 2.6) { const top = $('banner').hidden ? 0 : $('banner').offsetHeight + 12, h = Math.max(80, (H - top) * (kb() ? .52 : 1)), k = Math.min(max, (W - pad * 2) / Math.max(1, b[2] - b[0]), Math.max(40, h - pad * 2) / Math.max(1, b[3] - b[1])); V = { k, x: W / 2 - (b[0] + b[2]) / 2 * k, y: top + h / 2 - (b[1] + b[3]) / 2 * k }; go() }
+const kb = () => document.activeElement?.id == 'ans' && matchMedia('(pointer:coarse)').matches; // leave room for a phone keyboard
+const box = ps => [0, 1].map(i => Math.min(...ps.map(p => p[i]))).concat([0, 1].map(i => Math.max(...ps.map(p => p[i]))));
+const pts = o => o.t == 1 ? o.p.flat() : o.t ? o.p : [[o.x, o.y]];
+let frame = () => fit(HOME, 14); const aim = f => { frame = f; f() };
+const zoneBox = Z.map((z, c) => box(ITEMS.filter(o => o.c == c && o.id != 'toads').flatMap(pts))), look = o => aim(() => { if (innerWidth >= 800) return fit(HOME, 14); const b = zoneBox[o.c], q = o.id == 'toads' ? HOME : box(pts(o)); fit([Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])], 22) });
+let whole = 0;
+function zoom(f, x = W / 2, y = H / 2) { const k = Math.min(7, Math.max(.25, V.k * f)); f = k / V.k; V = { k, x: x - (x - V.x) * f, y: y - (y - V.y) * f }; go() }
+$('fit').onclick = () => { whole = !whole; whole ? fit(HOME, 14) : frame() };
+svg.addEventListener('wheel', e => { e.preventDefault(); const r = svg.getBoundingClientRect(); zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0018)), e.clientX - r.left, e.clientY - r.top) }, { passive: false });
+const P = new Map; let moved = 0;
+svg.addEventListener('pointerdown', e => { if (!P.size) moved = 0; P.set(e.pointerId, [e.clientX, e.clientY]); try { svg.setPointerCapture(e.pointerId) } catch { } });
+svg.addEventListener('pointermove', e => { const o = P.get(e.pointerId); if (!o) return; const n = [e.clientX, e.clientY]; moved += hyp(n, o); if (P.size == 1) { if (moved > 8) { V.x += n[0] - o[0]; V.y += n[1] - o[1] } } else { const q = [...P].find(([i]) => i != e.pointerId)[1], r = svg.getBoundingClientRect(); V.x += (n[0] - o[0]) / 2; V.y += (n[1] - o[1]) / 2; zoom(hyp(n, q) / Math.max(1, hyp(o, q)), (n[0] + q[0]) / 2 - r.left, (n[1] + q[1]) / 2 - r.top); moved = 99 } P.set(e.pointerId, n); go() });
+const up = e => { if (P.delete(e.pointerId) && !P.size && moved <= 8 && e.type == 'pointerup') { const r = svg.getBoundingClientRect(); tap([(e.clientX - r.left - V.x) / V.k, (e.clientY - r.top - V.y) / V.k]) } };
+svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+const segD = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1))); return hyp(p, [a[0] + t * x, a[1] + t * y]) };
+const dist = (o, p) => (o.t ? Math.min(...o.p.flatMap(l => l.slice(1).map((q, i) => segD(p, l[i], q)))) : hyp(p, [o.x, o.y])) * V.k; // in screen pixels
+/* ---------- sound and sled ---------- */
+let ac; function beep(...f) { if (!sound) return; try { ac ??= new (window.AudioContext || webkitAudioContext); ac.resume(); f.forEach((q, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .09; o.type = 'triangle'; o.frequency.value = q; g.gain.setValueAtTime(.13, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .24) }) } catch { } }
+const good = () => beep(523, 784), bad = () => beep(220, 165), win = () => beep(523, 659, 784, 1047);
+let run = 0; function drive(l, ms = 1100) {
+  const me = ++run, d = [0]; l.forEach((p, i) => i && d.push(d[i - 1] + hyp(p, l[i - 1]))); const L = d.at(-1), at = s => { let i = 1; while (i < l.length - 1 && d[i] < s) i++; const f = (s - d[i - 1]) / (d[i] - d[i - 1] || 1); return [0, 1].map(j => l[i - 1][j] + (l[i][j] - l[i - 1][j]) * f) };
+  if (still || l.length < 2) { sled = { p: l.at(-1), a: 0 }; go(); return } const t0 = performance.now();
+  const f = t => { if (me != run) return; const q = Math.min(1, (t - t0) / ms), s = q * L, a = at(Math.max(0, s - 5)), b = at(Math.min(L, s + 5)); sled = { p: at(s), a: Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI }; draw(); if (q < 1) requestAnimationFrame(f) }; requestAnimationFrame(f)
+}
+const park = () => { run++; sled = null };
+/* ---------- screens ---------- */
+const panel = (h, acts = {}, cls = '') => { $('app').className = cls; $('panel').innerHTML = h; $('panel').scrollTop = 0; for (const k in acts) $('panel').querySelectorAll(`[data-a="${k}"]`).forEach((b, i) => b.onclick = () => acts[k](b, i)); sync() };
+const banner = (a, b = '') => { $('banner').hidden = !a; $('banner').innerHTML = a ? esc(a) + (b ? `<small>${esc(b)}</small>` : '') : '' };
+const stat = s => $('stat').innerHTML = s, list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
+let tap = () => { }, turn = 0;
+const sync = () => { const r = $('map').getBoundingClientRect(); if (r.width && (Math.abs(r.width - W) > 1 || Math.abs(r.height - H) > 1)) { W = r.width; H = r.height; frame() } };
+const typing = () => R.n > 3, roundName = n => n > 3 ? `Round ${n}: fill in the blank` : `Round ${n} of 3: multiple choice`;
+const top = t => { $('quit').hidden = !t; $('back').hidden = !!t; $('snd').hidden = !!t && innerWidth < 480; $('ttl').textContent = t || 'Light up the ranch' };
+function home() {
+  turn++; glow = null; park(); tap = () => { }; top(''); banner(''); const done = R.lit.length, go1 = done || R.red.length; stat(`<b>${done}</b> of ${N} lit`);
+  panel(`<h2>Name it</h2><p>${roundName(R.n)}. ${go1 ? `${N - done} to go${R.red.length ? `, ${R.red.length} in red` : ''}.` : `${N} trails, junctions, points and features.`}</p><button class="btn go" data-a="play">${go1 ? 'Keep going' : 'Start'}</button>
+  <h2 style="margin-top:22px">Find the route</h2><p>Ride ${loop + 1} of ${DATA.loops.length}: ${DATA.loops[loop].ids.length} trails from base, past ${esc(list(DATA.loops[loop].v.map(i => by[i].n)))} and home.</p><button class="btn go" data-a="route">Ride</button>
+  <details><summary>How to play</summary><p><b>Name it:</b> name whatever is white on the map. Right answers light up in their area's color. Misses turn red and come back until you get them, so every round ends with the whole ranch lit. Rounds 1 to 3 are multiple choice. After that you type the name.</p><p><b>Find the route:</b> tap each trail on the list, in order.</p><p>Dashed trails and shaded features are approximate. This is for learning names, not for navigation. Progress saves in this browser only.</p><div class="two">${R.n < 4 ? '<button class="btn" data-a="skip">Skip to fill in the blank</button>' : '<button class="btn" data-a="mc">Back to multiple choice</button>'}<button class="btn" data-a="reset">Start round over</button></div></details>`,
+    { play: ask, route: ride, skip: () => { R = fresh(4); save(); home() }, mc: () => { R = fresh(1); save(); home() }, reset: () => { R = fresh(R.n); save(); home() } });
+  set({ names: true }); aim(() => fit(HOME, 14))
+}
+$('quit').onclick = home; $('back').onclick = () => parent.postMessage('sage-map', '*'); const showSnd = () => { $('snd').textContent = sound ? 'Sound on' : 'Sound off'; $('snd').ariaPressed = sound }; $('snd').onclick = () => { sound = !sound; showSnd(); save(); good() };
+/* ---------- name it ---------- */
+const kind = o => o.t == 1 ? 'trail' : o.t == 2 ? 'feature' : { Junction: 'junction', Viewpoint: 'viewpoint' }[o.k] || 'point';
+const wrongs = o => { const s = ITEMS.filter(x => x != o && kind(x) == kind(o) && x.n != o.n); return [...mix(s.filter(x => x.c == o.c)), ...mix(s.filter(x => x.c != o.c))].slice(0, 3) };
+function ask() {
+  const id = R.left[0] ?? R.red[0]; if (!id) return finish(); const o = by[id], again = !R.left.length, me = ++turn; whole = 0; park(); tap = () => { }; top(again ? 'Red ones' : R.n > 3 ? 'Fill in the blank' : `Round ${R.n} of 3`); stat(`<b>${R.lit.length}</b> of ${N} lit`);
+  banner(`Name this ${kind(o)}`, again ? 'You missed this one before' : '');
+  if (!typing()) {
+    const c = mix([o, ...wrongs(o)]);
+    panel(`<div class="two" style="margin-top:0">${c.map(x => `<button class="btn" data-a="pick">${esc(x.n)}</button>`).join('')}</div>`, { pick: (b, i) => { [...$('panel').querySelectorAll('.btn')].forEach((e, j) => { e.disabled = true; if (c[j] == o) e.classList.add('ok'); else if (j == i) e.classList.add('no') }); mark(o, c[i] == o, c[i], me) } })
+  } else {
+    const keep = $('ans'); let hints = 0; const blank = () => o.n.split(' ').map(w => [...w].map((ch, i) => /[A-Za-z0-9]/.test(ch) ? i < hints ? ch : '_' : ch).join('')).join('   ');
+    if (!keep) panel(`<p class="blank" id="blank"></p><form id="f"><input id="ans" type="text" aria-label="Name" placeholder="Type the name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="go"><button class="btn go" id="send">Enter</button></form><p id="say" aria-live="polite"></p><div class="two"><button class="btn" id="hint">Hint</button><button class="btn" id="idk">I don't know</button></div>`, {}, 'typing');
+    const a = $('ans'); a.value = ''; $('blank').textContent = blank(); $('say').textContent = ''; $('send').textContent = 'Enter'; $('hint').disabled = $('idk').disabled = false; if (keep) a.focus({ preventScroll: true });
+    let done = 0; const end = ok => { if (done) return; done = 1; $('blank').textContent = o.n; $('hint').disabled = $('idk').disabled = true; $('send').textContent = 'Next'; $('say').textContent = ok ? 'Right.' : a.value.trim() ? `You wrote "${a.value.trim()}".` : ''; mark(o, ok, null, me); a.focus({ preventScroll: true }) };
+    $('f').onsubmit = e => { e.preventDefault(); if (done) return ask(); if (!a.value.trim()) return; const m = match(a.value, o); if (m == 'part') { $('say').textContent = 'Close. Use the full name.'; return } end(m) };
+    $('hint').onclick = () => { hints++; $('blank').textContent = blank(); a.focus({ preventScroll: true }) }; $('idk').onclick = () => { a.value = ''; end(false) }
+  }
+  set({ hot: id, stops: o.t ? 'some' : 'all' }); look(o)
+}
+/* spelling is forgiving, but never so forgiving that another real name would pass */
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '').replace(/\b(the|trail)\b/g, '').replace(/\biii\b/g, '3').replace(/\bii\b/g, '2').replace(/\s+/g, '');
+const lev = (a, b) => { let p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++)c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] != b[j - 1])); p = c } return p[b.length] };
+function match(s, o) {
+  const x = norm(s), me = [o.n, ...(o.aka || '').split(', ').filter(Boolean)].map(norm), others = ITEMS.filter(q => q != o && norm(q.n) != norm(o.n)).map(q => norm(q.n));
+  if (x == me[0]) return true; if (others.includes(x)) return x.length > 4 && me[0].includes(x) && o.t == ITEMS.find(q => norm(q.n) == x).t ? 'part' : false; if (me.includes(x)) return true;
+  const d = Math.min(...me.map(m => lev(x, m))), room = me[0].length < 5 ? 0 : me[0].length < 9 ? 1 : 2; return d <= room && d < Math.min(...others.map(q => lev(x, q)))
+}
+function mark(o, ok, got, me) {
+  const again = !R.left.length; if (again) R.red.shift(); else R.left.shift(); if (ok) { R.lit.push(o.id); if (!again) R.first++; good() } else { R.red.push(o.id); bad() } save(); stat(`<b>${R.lit.length}</b> of ${N} lit`);
+  banner(ok ? o.n : `This is ${o.n}`, ok ? 'Lit!' : 'It\'s red now. You\'ll get another try.');
+  set({ reveal: o.id, stops: o.t ? 'some' : 'all', miss: ok ? null : o.id }); if (ok && o.t == 1) drive(o.p.reduce((a, b) => b.length > a.length ? b : a), 900);
+  if (typing()) return; if (ok) setTimeout(() => { if (me == turn) ask() }, 1050);
+  else setTimeout(() => { if (me != turn) return; panel('<button class="btn go" data-a="next">Next</button>', { next: ask }); $('panel').querySelector('.go').focus({ preventScroll: true }) }, 900)
+}
+function finish() {
+  turn++; const n = R.n, f = R.first; win(); park(); top('Round done'); banner(''); stat(`<b>${N}</b> of ${N} lit`);
+  panel(`<h2>The whole ranch is lit</h2><p>You named ${f} of ${N} on the first try${f < N ? ` and cleared all ${N - f} red ones` : ''}. ${n < 3 ? `Next is round ${n + 1} of multiple choice.` : n == 3 ? 'Next up: fill in the blank.' : 'Every name, typed from memory.'}</p><button class="btn go" data-a="next">${n == 3 ? 'Start fill in the blank' : 'Next round'}</button><div class="two"><button class="btn" data-a="home">Back to start</button><button class="btn" data-a="route">Find the route</button></div>`, { next: () => { R = fresh(n + 1); save(); ask() }, home: () => { R = fresh(n + 1); save(); home() }, route: () => { R = fresh(n + 1); save(); ride() } });
+  const all = R; set({ names: true }); aim(() => fit(HOME, 14)); return all
+}
+/* ---------- find the route ---------- */
+function ride() {
+  turn++; const L = DATA.loops[loop]; let at = 0, miss = new Set; glow = {}; whole = 0; top('Find the route'); sled = null; park();
+  const base = by['s-base'], cuts = seams(L); sled = { p: [base.x, base.y], a: 0 };
+  const show = (msg, wrong) => {
+    const o = by[L.ids[at]]; stat(`<b>${at + 1}</b> of ${L.ids.length}`); banner(`Tap ${o.n}`, msg);
+    $('app').className = 'route'; if (!$('steps')) panel('<ol id="steps"></ol>', {}, 'route');
+    $('steps').innerHTML = `<li class="vp">Start at Base Lodge</li>` + L.ids.map((i, k) => `<li class="${k < at ? 'done' : k == at ? 'now' : ''}"${k == at ? ' aria-current="step"' : ''}><i style="${k < at ? `background:${miss.has(i) ? '#ff3b30' : Z[by[i].c].c}` : ''}"></i>${esc(by[i].n)}</li>` + L.v.filter((v, q) => cuts.views[q] == k).map(v => `<li class="vp">past ${esc(by[v].n)}</li>`).join('')).join('') + `<li class="vp">Back at Base Lodge</li>`;
+    const li = $('steps').querySelector('.now'); $('panel').scrollTop = li.offsetTop - $('panel').offsetTop - 60; sync();
+    set({ names: true, stops: 'some', pins: ['s-base', ...L.v], miss: wrong || null, missName: by[wrong]?.q ? wrong : null })
+  };
+  tap = p => {
+    const o = by[L.ids[at]], c = TR.map(t => [dist(t, p), t]).sort((a, b) => a[0] - b[0]), d = dist(o, p); if (c[0][0] > 26) return;
+    if (d <= 18 && d <= c[0][0] + 6) {
+      glow[o.id] = miss.has(o.id) ? -1 : 1; good(); drive(cuts.legs[at], 900); at++; if (at == L.ids.length) return done(); show(miss.has(o.id) ? 'Got it. That one stays red.' : 'Found it. Next one:')
+    } else { bad(); const n = c[0][1]; miss.add(o.id); show(glow[n.id] ? `You already rode ${n.n}` : n.q ? `That's ${n.n}. Try again.` : 'Not that one. Try again.', glow[n.id] ? null : n.id) }
+  };
+  const done = () => {
+    win(); won[loop] = Math.min(won[loop] ?? 99, miss.size); const m = [...miss]; loop = (loop + 1) % DATA.loops.length; save(); tap = () => { }; stat(''); banner('Back at base', `${L.mi} miles, ${L.ids.length} trails`);
+    panel(`<h2>${m.length ? `${m.length} in red` : 'Perfect ride'}</h2><p>${m.length ? `Look at ${esc(list(m.map(i => by[i].n)))} again.` : 'You found every trail on the first tap.'}</p><button class="btn go" data-a="next">Next ride</button><div class="two"><button class="btn" data-a="retry">Ride this one again</button><button class="btn" data-a="home">Back to start</button></div>`, { next: ride, retry: () => { loop = (loop - 1 + DATA.loops.length) % DATA.loops.length; ride() }, home });
+    set({ names: true, pins: ['s-base', ...L.v] }); aim(() => fit(box(L.p), 40, 2)); drive(L.p, 5200)
+  };
+  panel('<ol id="steps"></ol>', {}, 'route'); show('Pinch to zoom in'); aim(() => fit(box([...L.p, [base.x, base.y]]), 30, 2))
+}
+function seams(L) { // split the ride's line into one leg per trail, and place each viewpoint on its trail
+  let k = 0; const own = L.p.map((p, i) => { while (k + 1 < L.ids.length) { const a = near(by[L.ids[k]], p), b = near(by[L.ids[k + 1]], p); if (b < 1.2 && a > 1.2) k++; else break } return k });
+  return { legs: L.ids.map((_, j) => { const l = L.p.filter((_, i) => own[i] == j); return l.length ? l : [L.p[0]] }), views: L.v.map(v => own[L.p.findIndex(p => hyp(p, [by[v].x, by[v].y]) < 17)]) }
+}
+const near = (t, p) => Math.min(...t.p.flatMap(l => l.slice(1).map((q, i) => segD(p, l[i], q))));
+addEventListener('keydown', e => { if (/^[1-4]$/.test(e.key)) $('panel').querySelectorAll('[data-a="pick"]')[e.key - 1]?.click() });
+new ResizeObserver(sync).observe($('map')); showSnd();
+const start = d => { load(d); showSnd(); W = 1; sync(); home() }, hot = window.claude?.hot; hot?.snapshot?.(pack); hot?.ready ? hot.ready(start) : start(hot?.data);
+window.__g = { get R() { return R }, get V() { return V }, by, dist, ITEMS, TR, DATA, match, seams, get loop() { return loop }, set loop(x) { loop = x } };
+}</script></body></html>

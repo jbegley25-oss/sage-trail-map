@@ -81,7 +81,7 @@ function render() {
   const row = make('div', 'sr');
   if (!c) {
     box.append(make('h2', '', !order.length ? 'Nothing left to learn here' : quiz ? `You got ${right} of ${order.length}` : 'End of this set'));
-    row.append(btn('Start again', deal, 'go'));
+    row.append(btn('Play the game', () => window.__t.game(true), 'go'), btn('Start again', deal));
     if (known.size) row.append(btn('Clear learned cards', () => { known.clear(); save(); deal() }));
     return box.append(row);
   }
