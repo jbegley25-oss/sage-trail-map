@@ -1,4 +1,4 @@
-// Safety talk tab: Sage's "Snowmobile Guide – Field Training & Guest Experience Guide".
+// How to Guide tab: Sage's "Snowmobile Guide – Field Training & Guest Experience Guide".
 // Section: [button, title, intro, blocks, closing lines, map link]. Block: [heading, lead, items, numbered]. Item: text or [text, sub-items]. **bold**
 {
 const GUIDE = [
@@ -41,18 +41,17 @@ const li = t => Array.isArray(t) ? `<li>${rich(t[0])}<ul>${t[1].map(li).join('')
 let at = 1; // opens on the safety talk itself
 function checklist() { // same layout as the paper: trip details, then five numbered parts to tick off
   const box = document.createElement('div');
-  box.innerHTML = `<div class="fill">${FIELDS.map(([k, n, t]) => `<label>${n}<input id="ck-${k}" type="${t}" autocomplete="off"></label>`).join('')}</div>` + CHECK.map(([h, a], i) => `<h3>${i + 1}. ${h}<small id="cn-${i}"></small></h3>` + a.map((t, j) => `<label class="tick"><input type="checkbox" id="ck-${i}-${j}"><span>${rich(t)}</span></label>`).join('')).join('') + `<div class="sr"><button id="ckclear">Clear for next trip</button></div>`;
-  el('gd').children[1].after(box);
+  box.innerHTML = CHECK.map(([h, a], i) => `<h3>${i + 1}. ${h}<small id="cn-${i}"></small></h3>` + a.map((t, j) => `<label class="tick"><input type="checkbox" id="ck-${i}-${j}"><span>${rich(t)}</span></label>`).join('')).join('') + `<div class="sr"><button id="ckclear">Clear for next trip</button></div>`;
+  el('gd').prepend(box);
   const count = () => CHECK.forEach(([, a], i) => el('cn-' + i).textContent = `${a.filter((_, j) => form.t[i + '-' + j]).length} of ${a.length}`);
-  FIELDS.forEach(([k]) => { const e = el('ck-' + k); e.value = form.f[k] || ''; e.oninput = () => { form.f[k] = e.value; keep() } });
   CHECK.forEach(([, a], i) => a.forEach((_, j) => { const k = i + '-' + j, e = el('ck-' + k); e.checked = !!form.t[k]; e.onchange = () => { form.t[k] = e.checked; keep(); count() } }));
-  el('ckclear').onclick = () => { form = { f: { guide: form.f.guide || '' }, t: {} }; keep(); show(1, true) }; count();
+  el('ckclear').onclick = () => { form = { f: {}, t: {} }; keep(); show(1, true) }; count();
 }
 function show(i, scroll) {
   at = i; const [, title, intro, blocks, end, map] = GUIDE[i], n = GUIDE[i + 1];
   [...el('gch').children].forEach((b, j) => b.ariaPressed = j == i);
   if (scroll) { el('gch').children[i].scrollIntoView({ inline: 'center', block: 'nearest' }); el('vg').scrollTop = 0 }
-  el('gd').innerHTML = `<h2>${rich(title)}</h2><p>${rich(intro)}</p>` + blocks.map(([h, lead, items, num, after]) => `${h ? `<h3>${rich(h)}</h3>` : ''}${lead ? `<p>${rich(lead)}</p>` : ''}<${num ? 'ol' : 'ul'}>${items.map(li).join('')}</${num ? 'ol' : 'ul'}>${after ? `<p>${rich(after)}</p>` : ''}`).join('') + end.map(t => `<p>${rich(t)}</p>`).join('') + (map ? `<button class="back" id="gmap">${map[1]}</button>` : '') + (n ? `<div class="sr"><button class="go" id="gnext">Next: ${n[0]}</button></div>` : '');
+  el('gd').innerHTML = (i == 1 ? '' : `<h2>${rich(title)}</h2><p>${rich(intro)}</p>`) + blocks.map(([h, lead, items, num, after]) => `${h ? `<h3>${rich(h)}</h3>` : ''}${lead ? `<p>${rich(lead)}</p>` : ''}<${num ? 'ol' : 'ul'}>${items.map(li).join('')}</${num ? 'ol' : 'ul'}>${after ? `<p>${rich(after)}</p>` : ''}`).join('') + end.map(t => `<p>${rich(t)}</p>`).join('') + (map ? `<button class="back" id="gmap">${map[1]}</button>` : '') + (n ? `<div class="sr"><button class="go" id="gnext">Next: ${n[0]}</button></div>` : '');
   if (i == 1) checklist();
   if (map) el('gmap').onclick = () => window.__t.see(map[0]);
   if (n) el('gnext').onclick = () => show(i + 1, true);
