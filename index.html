@@ -13,7 +13,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visi
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #app{position:fixed;inset:0;overflow:clip;height:100vh;height:100dvh;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
 @media(min-width:760px){#app{grid-template:auto minmax(0,1fr)/350px minmax(0,1fr)}#map{grid-area:1/2/3/3}#panel{grid-area:2/1!important;height:auto!important}#fold{display:none}}
-header{padding:14px 16px 12px;background:linear-gradient(0deg,#0a1714e6 0%,#0a171400 45%),linear-gradient(90deg,#0a1714d9 0%,#0a171499 40%,#0a171420 72%,#0a171400 100%),url(ranch-ride.webp) 16% 50%/170% auto #0a1714}header .logo{display:block;width:200px;height:auto;margin:0 0 4px -6px;filter:drop-shadow(0 2px 8px #000a)}header h1,header a{text-shadow:0 1px 6px #000c}header a{color:#dfe8e2!important}h1{font-size:26px;line-height:1.05;margin:0 0 2px;font-weight:800}
+header{padding:14px 16px 12px;background:linear-gradient(0deg,#0a1714e6 0%,#0a171400 45%),linear-gradient(90deg,#0a1714d9 0%,#0a171499 40%,#0a171420 72%,#0a171400 100%),url(ranch-ride.webp) 16% 62%/170% auto #0a1714}header .logo{display:block;width:200px;height:auto;margin:0 0 4px -6px;filter:drop-shadow(0 2px 8px #000a)}header h1,header a{text-shadow:0 1px 6px #000c}header a{color:#dfe8e2!important}h1{font-size:26px;line-height:1.05;margin:0 0 2px;font-weight:800}
 header a{color:var(--dim);font-size:14px}
 #map{position:relative;background:var(--snow);overflow:hidden;color:var(--ink)}
 #svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
@@ -30,7 +30,7 @@ header a{color:var(--dim);font-size:14px}
 #nn{display:block;transition:transform .25s}
 </style></head><body>
 <div id="app">
-<header><img class="logo" src="sage-logo.webp" alt="Sage Outdoor Adventures" width="750" height="384"><div class="ht"><h1>Trail map</h1><a href="https://www.google.com/maps/search/?api=1&query=1700+Horn+Ranch+Road+Wolcott+CO+81655">1700 Horn Ranch Road, Wolcott, CO</a></div></header>
+<header><h1><img class="logo" src="sage-logo.webp" alt="Sage Outdoor Adventures trail map" width="750" height="384"></h1></header>
 <div id="map"><img id="air" alt="" width="1300" height="800" draggable="false"><svg id="svg" role="img" aria-label="Map of trails, stops and play areas"><g id="world"></g><g id="over"></g></svg>
 <select id="base" aria-label="Map background"><option value="">Night photo</option><option value="color">Color photo</option><option value="plain">Plain map</option></select>
 <button id="more" aria-pressed="false">Show all</button><p id="cred"><i></i>Ranch outline · Photo: USGS</p>
