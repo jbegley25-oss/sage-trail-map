@@ -24,6 +24,9 @@ header a{color:var(--dim);font-size:14px}
 #svg .st text{font-weight:800}
 .ln{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .dimmed .tr:not(.on){opacity:.22}.tr{transition:opacity .2s}
+/* the picked place blinks a few times, then stays lit */
+#glow{stroke:#ffc42e;stroke-width:22;stroke-opacity:.55;pointer-events:none;animation:glow 1s ease-in-out 5}#glow.fill{fill:#ffc42e;fill-opacity:.35;stroke-width:14}@keyframes glow{0%{stroke-opacity:.1;stroke-width:12}50%{stroke-opacity:.95;stroke-width:32}}
+#beacon{pointer-events:none}#beacon circle{fill:none;stroke:#ffd35a;stroke-width:5;vector-effect:non-scaling-stroke}#beacon .dk{stroke:#0d1012;stroke-width:10;stroke-opacity:.6}#beacon .ring:not(.dk){animation:blink 1s ease-in-out 5}#beacon .ping{stroke-width:4;opacity:0;animation:ping 2s ease-out 3}#beacon .p2{animation-delay:1s}@keyframes blink{50%{stroke-opacity:.2}}@keyframes ping{from{transform:scale(1);opacity:.9}to{transform:scale(2.3);opacity:0}}
 .tools{position:absolute;right:12px;top:12px;display:grid;gap:8px}
 .tools button{padding:0;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:12px;background:var(--panel);color:var(--on);font-size:22px;font-weight:800;line-height:1}
 #map #base{position:absolute;left:12px;top:12px;width:auto;height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--panel);font-weight:600;color:var(--on)}
@@ -31,7 +34,7 @@ header a{color:var(--dim);font-size:14px}
 </style></head><body>
 <div id="app">
 <header><h1><img class="logo" src="sage-logo.webp" alt="Sage Outdoor Adventures trail map" width="750" height="384"></h1></header>
-<div id="map"><img id="air" alt="" width="1300" height="800" draggable="false"><svg id="svg" role="img" aria-label="Map of trails, stops and play areas"><g id="world"></g><g id="over"></g></svg>
+<div id="map"><img id="air" alt="" width="1300" height="800" draggable="false"><svg id="svg" role="img" aria-label="Map of trails, stops and play areas"><g id="world"></g><g id="beacon"></g><g id="over"></g></svg>
 <select id="base" aria-label="Map background"><option value="">Night photo</option><option value="color">Color photo</option><option value="plain">Plain map</option></select>
 <button id="more" aria-pressed="false">Show all</button><p id="cred"><i></i>Ranch outline · Photo: USGS</p>
 <div class="tools"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="zf" aria-label="Show whole map"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button><button id="flip" aria-label="Flip map so south is up"><svg id="nn" width="44" height="44" viewBox="0 0 44 44"><path d="M22 5l6 12H16Z" fill="#ffd35a"/><text x="22" y="35" text-anchor="middle" font-size="18" font-weight="800" fill="currentColor">N</text></svg></button></div></div>
@@ -98,7 +101,7 @@ function route(A,B){const D={},P={},Q=new Set,goal=new Set(B.at);A.at.forEach(k=
 const poly=l=>'M'+l.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L');
 const road=(l,col,w,x='')=>`<path class="ln" d="${poly(l)}" stroke="${col}" stroke-width="${w}" ${x}/>`;
 const BD=NET.bnd.map(b=>poly(b)+'Z').join('');
-$('world').innerHTML=`<path id="shade" d="M0 0H1300V800H0Z${BD}" fill="#0a1714" fill-opacity=".34" fill-rule="evenodd"/><path class="ln" id="bnd1" d="${BD}" stroke="#0b0e10" stroke-opacity=".5" stroke-width="3.5"/><path class="ln" id="bnd" d="${BD}" stroke="#e8e2d6" stroke-opacity=".75" stroke-width="1.5" stroke-dasharray="10 5"/><g id="zn"></g>
+$('world').innerHTML=`<path id="shade" d="M0 0H1300V800H0Z${BD}" fill="#0a1714" fill-opacity=".34" fill-rule="evenodd"/><path class="ln" id="bnd1" d="${BD}" stroke="#0b0e10" stroke-opacity=".5" stroke-width="3.5"/><path class="ln" id="bnd" d="${BD}" stroke="#e8e2d6" stroke-opacity=".75" stroke-width="1.5" stroke-dasharray="10 5"/><g id="zn"></g><g id="glows"></g>
 <g id="vec">${AREAS.map(a=>`<path class="tr ar" data-id="${a.id}" d="${poly(a.p)}Z" fill="#ffc42e" stroke="#ffc42e" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`).join('')}
 ${TRAILS.map(t=>`<g class="tr${t.src=='paper'||t.x?' pp':''}" data-id="${t.id}">${t.p.map(l=>t.src=='paper'||t.x?road(l,t.x?'#ff4b3a':PAL[t.c],2,'data-w="2" stroke-dasharray="5 6"'):road(l,'#0b0e10',6)+road(l,PAL[t.c],3.4,'data-w="3.4"')).join('')}${t.p.map(l=>road(l,'transparent',24)).join('')}</g>`).join('')}</g><path id="rt" class="ln" fill="none"/><path id="rt2" class="ln" fill="none"/>`;
 let big=0;const photo=()=>{const b=$('base').value;if(b=='plain')return;const u=(b?'aerial':'night')+(big?'':'-s')+'.webp',a=$('air');if(a.dataset.u==u)return;a.dataset.u=u;const n=new Image;n.onload=()=>{if(a.dataset.u==u)a.src=u};n.src=u};
@@ -108,7 +111,7 @@ const mark={Viewpoint:'<path d="M-9 7L0-9L9 7Z"/>',Cabin:'<path d="M-8 8V-1L0-9L
 const midOf=o=>o.t=='stop'?[o.x,o.y]:o.t=='area'?[0,1].map(i=>(Math.min(...o.p.map(p=>p[i]))+Math.max(...o.p.map(p=>p[i])))/2):null;
 const KEY=new Set(['s-base','s-main-view','s-foundations','s-bigbuck','s-moonshine','s-trustee','s-homestead','s-indecision','s-faa']);
 let D0=null,wait=0,all=false;const homeK=()=>Math.min((W0-28)/(HOME[2]-HOME[0]),(H0-28)/(HOME[3]-HOME[1]));
-function draw(){raf=0;const m=`translate(${V.x}px,${V.y}px) scale(${V.k*dir})`;$('world').setAttribute('transform',m.replaceAll('px',''));$('air').style.transform=m;
+function draw(){raf=0;const m=`translate(${V.x}px,${V.y}px) scale(${V.k*dir})`;$('world').setAttribute('transform',m.replaceAll('px',''));$('air').style.transform=m;ring();
  if(D0&&D0.d==dir&&P.size){const s=V.k/D0.k;over.setAttribute('transform',`translate(${V.x-D0.x*s} ${V.y-D0.y*s}) scale(${s})`);clearTimeout(wait);wait=setTimeout(full,90)}else full()}
 function full(){clearTimeout(wait);over.removeAttribute('transform');D0={...V,d:dir};const zm=V.k/homeK(),lv=all?2:zm<1.75?0:zm<3.4?1:2;$('map').classList.toggle('l0',lv<1);if(!big&&V.k*(devicePixelRatio||1)>1.7){big=1;photo()}
   const raw=0,S=p=>[p[0]*V.k*dir+V.x,p[1]*V.k*dir+V.y],boxes=[],inn=b=>b[0]>2&&b[1]>2&&b[2]<W0-2&&b[3]<H0-2,free=b=>inn(b)&&!boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);
@@ -132,7 +135,7 @@ function full(){clearTimeout(wait);over.removeAttribute('transform');D0={...V,d:
 const go=()=>raf||=requestAnimationFrame(draw);
 function fit(b,pad=46,max=2.2){const k=Math.min(max,(W0-pad*2)/Math.max(1,b[2]-b[0]),(H0-pad*2)/Math.max(1,b[3]-b[1]));V={k,x:W0/2-(b[0]+b[2])/2*k*dir,y:H0/2-(b[1]+b[3])/2*k*dir};go()}
 const HOME=[120,45,innerWidth<760?985:1190,745],bb=ps=>[Math.min(...ps.map(p=>p[0])),Math.min(...ps.map(p=>p[1])),Math.max(...ps.map(p=>p[0])),Math.max(...ps.map(p=>p[1]))];
-function focus(){if(rt)return fit(bb(rt.pts),W0<500?66:80);if(!sel)return fit(HOME,14);const o=byId[sel];if(o.t=='stop')return fit([o.x-150,o.y-110,o.x+150,o.y+110],10,1.6);fit(bb(o.t=='area'?o.p:o.p.flat()),60,1.7)}
+function focus(){if(rt)return fit(bb(rt.pts),W0<500?66:80);if(!sel)return fit(HOME,14);const o=byId[sel];if(o.t=='stop')return fit([o.x-150,o.y-110,o.x+150,o.y+110],10,1.6);fit(bb(ptsOf(o)),60,small(o)?2.4:1.7)}
 function zoom(f,x=W0/2,y=H0/2){const k=Math.min(9,Math.max(.22,V.k*f));f=k/V.k;V={k,x:x-(x-V.x)*f,y:y-(y-V.y)*f};go()}
 $('zi').onclick=()=>zoom(1.5);$('zo').onclick=()=>zoom(1/1.5);$('zf').onclick=()=>{if(cat!='all')$('chips').firstChild.click();else fit(HOME,14)};
 function turn(d){if(d==dir)return;const cx=(W0/2-V.x)/(V.k*dir),cy=(H0/2-V.y)/(V.k*dir);dir=d;V.x=W0/2-cx*V.k*d;V.y=H0/2-cy*V.k*d;$('nn').style.transform=d<0?'rotate(180deg)':'';$('flip').ariaLabel=d<0?'Flip map so north is up':'Flip map so south is up';go()}
@@ -156,7 +159,10 @@ $('chips').innerHTML=[['all','All'],['trail','Trails'],['stop','Stops'],['area',
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;[...$('chips').children].forEach(x=>x.ariaPressed=x==b);list();zone();$('chips').scrollTo({left:b.offsetLeft-$('chips').offsetLeft-60,behavior:'smooth'})};
 function zone(){sel=null;show();lit();const z=ZN[cat];fit(z?bb(TRAILS.filter(t=>NET.zones[t.c].id==cat&&t.id!='toads').flatMap(t=>t.p.flat())):HOME,z?34:14,2.6)}
 $('q').oninput=list;
-const lit=()=>{const zi=NET.zones.findIndex(z=>z.id==cat),on=new Set(rt?rt.ids:sel&&byId[sel].t!='stop'?[sel]:[]),zo=!on.size&&zi>=0;if(zo)TRAILS.forEach(t=>t.c==zi&&on.add(t.id));$('vec').classList.toggle('dimmed',!!on.size);document.querySelectorAll('#vec .tr').forEach(g=>{const y0=on.has(g.dataset.id)&&!rt,y=y0&&!zo;g.classList.toggle('on',y0);g.querySelectorAll('[data-w]').forEach(p=>p.setAttribute('stroke-width',y?7:p.dataset.w))});
+const SMALL=100,ptsOf=o=>o.t=='stop'?[[o.x,o.y]]:o.t=='area'?o.p:o.p.flat(),small=o=>{const b=bb(ptsOf(o));return Math.max(b[2]-b[0],b[3]-b[1])<SMALL};
+function ring(){const o=byId[sel];if(!o||!small(o))return;const b=bb(ptsOf(o)),r=Math.max(34,Math.hypot(b[2]-b[0],b[3]-b[1])/2*V.k+16);$('beacon').setAttribute('transform',`translate(${(b[0]+b[2])/2*V.k*dir+V.x} ${(b[1]+b[3])/2*V.k*dir+V.y}) scale(${r})`)}
+let shone=null;function shine(){if(shone===sel)return;shone=sel;const o=byId[sel];$('glows').innerHTML=!o||o.t=='stop'?'':`<path id="glow" class="ln${o.t=='area'?' fill':''}" d="${o.t=='area'?poly(o.p)+'Z':o.p.map(poly).join('')}"/>`;$('beacon').innerHTML=o&&small(o)?'<circle class="ring dk" r="1"/><circle class="ring" r="1"/><circle class="ping" r="1"/><circle class="ping p2" r="1"/>':'';ring()}
+const lit=()=>{shine();const zi=NET.zones.findIndex(z=>z.id==cat),on=new Set(rt?rt.ids:sel&&byId[sel].t!='stop'?[sel]:[]),zo=!on.size&&zi>=0;if(zo)TRAILS.forEach(t=>t.c==zi&&on.add(t.id));$('vec').classList.toggle('dimmed',!!on.size);document.querySelectorAll('#vec .tr').forEach(g=>{const y0=on.has(g.dataset.id)&&!rt,y=y0&&!zo;g.classList.toggle('on',y0);g.querySelectorAll('[data-w]').forEach(p=>p.setAttribute('stroke-width',y?7:p.dataset.w))});
  for(const[i,s,w]of[['rt','var(--ink)',12],['rt2','#ffc42e',7]]){const p=$(i);p.setAttribute('d',rt?poly(rt.pts):'');p.setAttribute('stroke',s);p.setAttribute('stroke-width',w)}};
 const t1=o=>o.o.includes(1)?'Part of this trail is one way.':'Two-way trail.',SRC={gps:'Line from the guides\' onX map.',mix:'Part onX line, part placed from the paper maps.',paper:'Approximate. Not in onX, so it was placed from the paper maps and the aerial photo.',photo:''};
 function show(){const o=byId[sel];$('find').hidden=!!o;$('card').hidden=!o;if(!o)return;

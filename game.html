@@ -27,14 +27,18 @@ header{padding:14px 16px 12px;background:linear-gradient(0deg,#0a1714e6 0%,#0a17
 #svg text{font-weight:700;paint-order:stroke;stroke:#10211d;stroke-width:4px;stroke-linejoin:round;fill:#fff}
 .ln{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .t{transition:opacity .3s}.t .c{stroke:#97a2a9;stroke-width:2}.t.lit .c{stroke:var(--z);stroke-width:3.6}.t .g{stroke:var(--z);stroke-width:12;stroke-opacity:0}.t.lit .g{stroke-opacity:.22}
-.t.pp .c{stroke-dasharray:5 6}.t.off{opacity:.2}.t.hot .c{stroke:#fff;stroke-width:7;stroke-dasharray:none}.t.hot .g{stroke:var(--hit);stroke-opacity:.35;stroke-width:18}
-.t.red .c{stroke:#ff3b30;stroke-width:4.500}.t.red .g{stroke:#ff3b30;stroke-opacity:.3}.t.miss .c{stroke:#ff3b30;stroke-width:6}.ar .a{fill:#97a2a9;fill-opacity:.1;stroke:#97a2a9;stroke-opacity:.6;stroke-width:1.500;stroke-dasharray:3 4;stroke-linejoin:round;vector-effect:non-scaling-stroke}.ar.lit .a{fill:var(--z);fill-opacity:.26;stroke:var(--z);stroke-opacity:1}.ar.red .a{fill:#ff3b30;fill-opacity:.35;stroke:#ff3b30;stroke-opacity:1}.ar.hot .a{fill:#fff;fill-opacity:.6;stroke:#fff;stroke-width:3;stroke-dasharray:none}.t.ridden .c{stroke:#fff;stroke-width:5}
-.t.hot{animation:pulse 1.1s ease-in-out infinite alternate}@keyframes pulse{from{opacity:.65}to{opacity:1}}
+.t.pp .c{stroke-dasharray:5 6}.t.off{opacity:.2}.t.hot .c{stroke:#fff;stroke-width:8;stroke-dasharray:none}.t.hot .g{stroke:var(--hit);stroke-opacity:.7;stroke-width:26;animation:glow 1s ease-in-out infinite}
+.t.red .c{stroke:#ff3b30;stroke-width:4.500}.t.red .g{stroke:#ff3b30;stroke-opacity:.3}.t.miss .c{stroke:#ff3b30;stroke-width:6}.ar .a{fill:#97a2a9;fill-opacity:.1;stroke:#97a2a9;stroke-opacity:.6;stroke-width:1.500;stroke-dasharray:3 4;stroke-linejoin:round;vector-effect:non-scaling-stroke}.ar.lit .a{fill:var(--z);fill-opacity:.26;stroke:var(--z);stroke-opacity:1}.ar.red .a{fill:#ff3b30;fill-opacity:.35;stroke:#ff3b30;stroke-opacity:1}.ar.hot .a{fill:var(--hit);fill-opacity:.6;stroke:#fff;stroke-opacity:1;stroke-width:4;stroke-dasharray:none;animation:fillglow 1s ease-in-out infinite}.t.ridden .c{stroke:#fff;stroke-width:5}
+/* what's being asked: it blinks, everything else dims, and small things get a target ring */
+#air{transition:filter .3s}#map.ask #air{filter:brightness(.5)}#map.ask .t:not(.hot){opacity:.4}
+@keyframes glow{0%,100%{stroke-opacity:.12;stroke-width:14}50%{stroke-opacity:.9;stroke-width:32}}@keyframes fillglow{0%,100%{fill-opacity:.15}50%{fill-opacity:.9}}
+#beacon{pointer-events:none}#beacon circle{fill:none;stroke:var(--hit);stroke-width:5;vector-effect:non-scaling-stroke}#beacon .ring{animation:blink 1s ease-in-out infinite}#beacon .dk{stroke:#0d1012;stroke-width:10;stroke-opacity:.7;animation:none}
+#beacon .ping{stroke-width:4;animation:ping 2s ease-out infinite}#beacon .p2{animation-delay:1s}@keyframes blink{0%,100%{stroke-opacity:.25}50%{stroke-opacity:1}}@keyframes ping{from{transform:scale(1);opacity:.9}to{transform:scale(2.3);opacity:0}}
 #banner{position:absolute;left:12px;right:64px;top:12px;margin:0;padding:10px 16px;border-radius:12px;background:var(--panel);color:var(--ink);font-size:21px;line-height:1.15;font-weight:800;pointer-events:none}
 #banner small{display:block;font-size:15px;font-weight:600;color:var(--hit)}#banner[hidden]{display:none}
 #fit{position:absolute;right:12px;top:12px;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:var(--panel);display:grid;place-items:center}
 </style>
-<div id="map"><img id="air" src="night-s.webp" alt="" width="1300" height="800" draggable="false"><svg id="svg" role="img" aria-label="Ranch map at night"><g id="world"></g><g id="over"></g></svg>
+<div id="map"><img id="air" src="night-s.webp" alt="" width="1300" height="800" draggable="false"><svg id="svg" role="img" aria-label="Ranch map at night"><g id="world"></g><g id="beacon" style="display:none"><circle class="ring dk" r="1"/><circle class="ring" r="1"/><circle class="ping" r="1"/><circle class="ping p2" r="1"/></g><g id="over"></g></svg>
 <p id="banner" hidden aria-live="polite"></p><button id="fit" aria-label="Show whole map"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button></div>
 <style>
 #panel{background:var(--panel);padding:14px 16px 18px;overflow-y:auto;max-height:52vh;max-height:52dvh}
@@ -84,11 +88,13 @@ const SH = { Viewpoint: '<path d="M-9 7L0-9L9 7Z"/>', Cabin: '<path d="M-8 8V-1L
 function draw() {
   raf = 0; $('world').setAttribute('transform', `translate(${V.x} ${V.y}) scale(${V.k})`); $('air').style.transform = `translate(${V.x}px,${V.y}px) scale(${V.k})`;
   if (!big && V.k * (devicePixelRatio || 1) > 1.8) { big = 1; const n = new Image; n.onload = () => $('air').src = n.src; n.src = 'night.webp' }
+  const q = by[view.hot], qb = q && box(pts(q)), qr = q && Math.max(36, hyp([qb[0], qb[1]], [qb[2], qb[3]]) / 2 * V.k + 16), ring = q && (!q.t || size(q) < SMALL);
+  $('beacon').style.display = ring ? '' : 'none'; if (ring) { const [x, y] = S([(qb[0] + qb[2]) / 2, (qb[1] + qb[3]) / 2]); $('beacon').setAttribute('transform', `translate(${x} ${y}) scale(${qr})`) }
   let h = '', lab = ''; const B = [[0, 0, W, $('banner').hidden ? 0 : $('banner').offsetHeight + 14]], fs = W < 500 ? 13 : 15;
   const put = (o, name, col, spots, force) => { const w = name.length * fs * .57 + 8, e = fs * .75; for (const [x, y, an] of spots) { const X = an == 's' ? x + w / 2 : an == 'e' ? x - w / 2 : x, b = [X - w / 2, y - e, X + w / 2, y + e]; if (b[0] < 2 || b[2] > W - 2 || b[1] < 2 || b[3] > H - 2 || B.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1])) continue; B.push(b); lab += `<text x="${X}" y="${y + fs * .35}" text-anchor="middle" font-size="${force ? fs + 2 : fs}" style="fill:${col}">${esc(name)}</text>`; return } };
   const say = new Set([view.reveal, view.missName].filter(Boolean)), rd = s => stateOf(s.id) == -1, pins = new Set(view.pins);
   const shown = ST.filter(s => view.hot == s.id || say.has(s.id) || pins.has(s.id) || s.q && (view.stops == 'all' || stateOf(s.id)));
-  shown.forEach(s => { const [x, y] = S([s.x, s.y]), hot = view.hot == s.id, z = hot || pins.has(s.id) ? 1.35 : .85; B.push([x - 9, y - 9, x + 9, y + 9]); if (hot) h += `<circle cx="${x}" cy="${y}" r="24" fill="#ffd35a" fill-opacity=".3" stroke="#ffd35a" stroke-width="3"/>`; h += `<g transform="translate(${x} ${y}) scale(${z})" fill="${hot || pins.has(s.id) || s.k == 'Base' ? '#ffd35a' : view.miss == s.id || rd(s) ? '#ff3b30' : lit(s) ? '#fff' : '#97a2a9'}" stroke="#0d1012" stroke-width="3" stroke-linejoin="round">${SH[s.k] || '<circle r="7.5"/>'}</g>` });
+  shown.forEach(s => { const [x, y] = S([s.x, s.y]), hot = view.hot == s.id, z = hot ? 1.9 : pins.has(s.id) ? 1.35 : .85; B.push([x - 9, y - 9, x + 9, y + 9]); h += `<g transform="translate(${x} ${y}) scale(${z})" fill="${hot || pins.has(s.id) || s.k == 'Base' ? '#ffd35a' : view.miss == s.id || rd(s) ? '#ff3b30' : lit(s) ? '#fff' : '#97a2a9'}" stroke="#0d1012" stroke-width="3" stroke-linejoin="round">${SH[s.k] || '<circle r="7.5"/>'}</g>` });
   const names = [...ST, ...TR, ...AR].filter(o => o.q !== 0 && (say.has(o.id) || pins.has(o.id) || view.names && stateOf(o.id) || view.ridden.has(o.id))).sort((a, b) => (say.has(b.id) || pins.has(b.id)) - (say.has(a.id) || pins.has(a.id)) || a.t - b.t || (b.mi || 0) - (a.mi || 0));
   names.forEach(o => { const f = say.has(o.id) || pins.has(o.id), col = view.missName == o.id || stateOf(o.id) == -1 ? '#ff9186' : f || !o.t ? '#fff' : Z[o.c].c; if (!o.t) { const [x, y] = S([o.x, o.y]); put(o, o.n, col, [[x + 15, y, 's'], [x - 15, y, 'e'], [x, y - 22], [x, y + 22]], f) } else if (o.t == 2) { const [x, y] = S(o.at); put(o, o.n, col, [[x, y], [x, y - 20], [x, y + 20], [x + 26, y, 's'], [x - 26, y, 'e']], f) } else { const l = o.p.reduce((a, b) => b.length > a.length ? b : a); put(o, o.n, col, [.5, .35, .65, .2, .8].flatMap(q => { const [x, y] = S(l[Math.round(q * (l.length - 1))]); return [[x, y - 17], [x, y + 17], [x + 12, y, 's'], [x - 12, y, 'e']] }), f) } });
   if (view.names && !glow && !R.lit.length && !R.red.length) Z.forEach(z => { const [x, y] = S(z.at); lab += `<text x="${x}" y="${y}" text-anchor="middle" font-size="${fs + 4}" style="fill:${z.c}">${esc(z.n)}</text>` });
@@ -96,6 +102,7 @@ function draw() {
   over.innerHTML = h + lab
 }
 function paint() {
+  $('map').classList.toggle('ask', !!view.hot);
   [...AR, ...TR].forEach(t => { const c = $('t-' + t.id).classList, s = stateOf(t.id); c.toggle('lit', s == 1); c.toggle('red', s == -1 && view.hot != t.id); c.toggle('hot', view.hot == t.id); c.toggle('miss', view.miss == t.id && view.hot != t.id) });
   if (by[view.hot]?.t == 1) $('world').append($('t-' + view.hot)); go()
 }
@@ -106,7 +113,8 @@ const kb = () => document.activeElement?.id == 'ans' && matchMedia('(pointer:coa
 const box = ps => [0, 1].map(i => Math.min(...ps.map(p => p[i]))).concat([0, 1].map(i => Math.max(...ps.map(p => p[i]))));
 const pts = o => o.t == 1 ? o.p.flat() : o.t ? o.p : [[o.x, o.y]];
 let frame = () => fit(HOME, 14); const aim = f => { frame = f; f() };
-const zoneBox = Z.map((z, c) => box(ITEMS.filter(o => o.c == c && o.id != 'toads').flatMap(pts))), look = o => aim(() => { if (innerWidth >= 760) return fit(HOME, 14); const b = zoneBox[o.c], q = o.id == 'toads' ? HOME : box(pts(o)); fit([Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])], 22) });
+const size = o => { const b = box(pts(o)); return Math.max(b[2] - b[0], b[3] - b[1]) }, SMALL = 100; // map units; smaller things get zoomed in on and ringed
+const zoneBox = Z.map((z, c) => box(ITEMS.filter(o => o.c == c && o.id != 'toads').flatMap(pts))), look = o => aim(() => { if (size(o) < SMALL) { const b = box(pts(o)), x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2, w = innerWidth < 760 ? 120 : 210; return fit([x - w, y - w * .8, x + w, y + w * .8], 10) } if (innerWidth >= 760) return fit(HOME, 14); const b = zoneBox[o.c], q = o.id == 'toads' ? HOME : box(pts(o)); fit([Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])], 22) });
 let whole = 0;
 function zoom(f, x = W / 2, y = H / 2) { const k = Math.min(7, Math.max(.25, V.k * f)); f = k / V.k; V = { k, x: x - (x - V.x) * f, y: y - (y - V.y) * f }; go() }
 $('fit').onclick = () => { whole = !whole; whole ? fit(HOME, 14) : frame() };
@@ -139,7 +147,7 @@ function home() {
   turn++; glow = null; park(); tap = () => { }; top(''); banner(''); const done = R.lit.length, go1 = done || R.red.length; stat(`<b>${done}</b> of ${N} lit`);
   panel(`<h2>Name it</h2><p>${roundName(R.n)}. ${go1 ? `${N - done} to go${R.red.length ? `, ${R.red.length} in red` : ''}.` : `${N} trails, junctions, points and features.`}</p><button class="btn go" data-a="play">${go1 ? 'Keep going' : 'Start'}</button>
   <h2 style="margin-top:22px">Find the route</h2><p>Ride ${loop + 1} of ${DATA.loops.length}: ${DATA.loops[loop].ids.length} trails from base, past ${esc(list(DATA.loops[loop].v.map(i => by[i].n)))} and home.</p><button class="btn go" data-a="route">Ride</button>
-  <details><summary>How to play</summary><p><b>Name it:</b> name whatever is white on the map. Right answers light up in their area's color. Misses turn red and come back until you get them, so every round ends with the whole ranch lit. Rounds 1 to 3 are multiple choice. After that you type the name.</p><p><b>Find the route:</b> tap each trail on the list, in order.</p><p>Dashed trails and shaded features are approximate. This is for learning names, not for navigation. Progress saves in this browser only.</p><div class="two">${R.n < 4 ? '<button class="btn" data-a="skip">Skip to fill in the blank</button>' : '<button class="btn" data-a="mc">Back to multiple choice</button>'}<button class="btn" data-a="reset">Start round over</button></div></details>`,
+  <details><summary>How to play</summary><p><b>Name it:</b> name whatever is blinking on the map. Right answers light up in their area's color. Misses turn red and come back until you get them, so every round ends with the whole ranch lit. Rounds 1 to 3 are multiple choice. After that you type the name.</p><p><b>Find the route:</b> tap each trail on the list, in order.</p><p>Dashed trails and shaded features are approximate. This is for learning names, not for navigation. Progress saves in this browser only.</p><div class="two">${R.n < 4 ? '<button class="btn" data-a="skip">Skip to fill in the blank</button>' : '<button class="btn" data-a="mc">Back to multiple choice</button>'}<button class="btn" data-a="reset">Start round over</button></div></details>`,
     { play: ask, route: ride, skip: () => { R = fresh(4); save(); home() }, mc: () => { R = fresh(1); save(); home() }, reset: () => { R = fresh(R.n); save(); home() } });
   set({ names: true }); aim(() => fit(HOME, 14))
 }
